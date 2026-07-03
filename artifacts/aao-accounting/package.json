@@ -1,0 +1,15 @@
+{
+  "name": "@workspace/aao-accounting",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "echo 'Static HTML app - no build needed'",
+    "serve": "node server.mjs",
+    "typecheck": "echo 'No TypeScript in vanilla HTML project'"
+  },
+  "dependencies": {
+    "sharp": "^0.35.2"
+  }
+}

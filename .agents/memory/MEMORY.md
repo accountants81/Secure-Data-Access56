@@ -1,0 +1,1 @@
+- [AAO accounting app quirks](aao-accounting-quirks.md) — vanilla single-file HTML app; SW cache-first bug and orphaned CSS vars caused reported bugs.

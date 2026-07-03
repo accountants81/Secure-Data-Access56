@@ -1,0 +1,30 @@
+kind = "web"
+previewPath = "/"
+title = "مكتب AAO للمحاسبة"
+version = "1.0.0"
+id = "artifacts/aao-accounting"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23337
+
+[services.development]
+run = "node server.mjs"
+
+[services.production]
+build = [ "echo", "static-html-no-build" ]
+publicDir = "artifacts/aao-accounting"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23337"
