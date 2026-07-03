@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aao-office-v4';
+const CACHE_NAME = 'aao-office-v5';
 // manifest.json and sw.js are intentionally excluded — always fetched fresh from server
 const STATIC_ASSETS = [
   '/icon-192.png',
