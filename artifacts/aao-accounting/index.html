@@ -37409,6 +37409,36 @@ function closeSidebar() { document.getElementById('sidebar').classList.remove('o
 // ============================================================
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// --- Device-choice Excel download (mobile vs laptop) ---
+let _pendingWb = null, _pendingFname = null, _pendingSuccessMsg = null;
+function saveWorkbookWithChoice(wb, filename, successMsg) {
+  _pendingWb = wb; _pendingFname = filename; _pendingSuccessMsg = successMsg || 'تم التصدير بنجاح';
+  openModal('deviceChoiceModal');
+}
+function downloadWorkbookAs(device) {
+  closeModal('deviceChoiceModal');
+  const xl = getXLSX();
+  const wb = _pendingWb, fname = _pendingFname, msg = _pendingSuccessMsg;
+  _pendingWb = null; _pendingFname = null; _pendingSuccessMsg = null;
+  if (!xl || !wb || !fname) { toast('حدث خطأ أثناء التصدير', 'error'); return; }
+  try {
+    if (device === 'mobile') {
+      // Generic binary MIME so mobile browsers download the file directly
+      // instead of trying to preview/handle the xlsx type specially.
+      const wbout = xl.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    } else {
+      xl.writeFile(wb, fname);
+    }
+    toast(msg, 'success');
+  } catch (e) { toast('خطأ في التصدير: ' + e.message, 'error'); }
+}
 document.addEventListener('keydown', e => { if(e.key==='Escape') { document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open')); closeSidebar(); } });
 
 // ============================================================
@@ -37694,8 +37724,7 @@ async function exportInvoicesExcel() {
   const wb=xl.utils.book_new();
   const ws=xl.utils.json_to_sheet(rows);
   xl.utils.book_append_sheet(wb,ws,'الفواتير');
-  xl.writeFile(wb,`فواتير_${client?.name||'عميل'}_${today()}.xlsx`);
-  toast('تم تصدير الفواتير لـ Excel','success');
+  saveWorkbookWithChoice(wb, `فواتير_${client?.name||'عميل'}_${today()}.xlsx`, 'تم تصدير الفواتير لـ Excel');
 }
 
 // ============================================================
@@ -38808,8 +38837,7 @@ async function exportClientsExcel() {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'العملاء');
-    XLSX.writeFile(wb, `clients_${today()}.xlsx`);
-    toast('تم تصدير العملاء بنجاح', 'success');
+    saveWorkbookWithChoice(wb, `clients_${today()}.xlsx`, 'تم تصدير العملاء بنجاح');
   } catch(e) { toast('خطأ في التصدير: ' + e.message, 'error'); }
 }
 
@@ -40640,8 +40668,7 @@ async function exportClientExcel() {
     if (invData.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(invData), 'الفواتير');
     if (ledData.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ledData), 'الحساب الجاري');
     if (expData.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expData), 'المشاوير');
-    XLSX.writeFile(wb, `${client?.name || 'عميل'}_${today()}.xlsx`);
-    toast('تم تصدير ملف العميل', 'success');
+    saveWorkbookWithChoice(wb, `${client?.name || 'عميل'}_${today()}.xlsx`, 'تم تصدير ملف العميل');
   } catch(e) { toast('خطأ: ' + e.message, 'error'); }
 }
 
@@ -40823,8 +40850,7 @@ async function doExcelExport() {
     xl.utils.book_append_sheet(wb, ws, 'البيانات');
     const fnameRaw = typeof _xlCfg.filename === 'function' ? _xlCfg.filename() : _xlCfg.filename;
     const fname = (fnameRaw instanceof Promise ? await fnameRaw : fnameRaw) || 'تصدير';
-    xl.writeFile(wb, `${fname}_${from}_${to}.xlsx`);
-    toast(`تم تصدير ${rows.length} سجل إلى Excel`, 'success');
+    saveWorkbookWithChoice(wb, `${fname}_${from}_${to}.xlsx`, `تم تصدير ${rows.length} سجل إلى Excel`);
   } catch(e) { toast('خطأ في التصدير: ' + e.message, 'error'); }
 }
 
@@ -42843,6 +42869,23 @@ async function initEgyptianLaws() {
     <div class="modal-footer" style="padding:14px 20px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border)">
       <button class="btn btn-outline" onclick="closeModal('excelDateModal')">إلغاء</button>
       <button class="btn" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-weight:600;padding:10px 24px" onclick="doExcelExport()"><i class="fas fa-download" style="margin-left:6px"></i> تصدير الآن</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DEVICE CHOICE MODAL (for Excel/file downloads) ═══ -->
+<div class="modal-overlay" id="deviceChoiceModal" onclick="if(event.target===this)closeModal('deviceChoiceModal')">
+  <div class="modal" style="max-width:380px;width:92%">
+    <div class="modal-header" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-radius:16px 16px 0 0;padding:18px 22px">
+      <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:10px"><i class="fas fa-download"></i> اختر نوع الجهاز</h3>
+      <button onclick="closeModal('deviceChoiceModal')" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" style="padding:22px 20px">
+      <p style="font-size:.85rem;color:var(--text2);margin-bottom:18px">هتفتح الملف على إيه؟</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <button class="btn btn-outline" style="padding:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px" onclick="downloadWorkbookAs('mobile')"><i class="fas fa-mobile-alt"></i> موبايل</button>
+        <button class="btn" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;padding:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px" onclick="downloadWorkbookAs('laptop')"><i class="fas fa-laptop"></i> لابتوب / كمبيوتر</button>
+      </div>
     </div>
   </div>
 </div>
