@@ -41083,11 +41083,29 @@ function exportClientExcelModal() {
 // ============================================================
 let deferredPrompt;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;});
+const APP_VERSION = 'v6-2026-07-03';
+(function versionGuard() {
+  try {
+    const last = localStorage.getItem('aao_app_version');
+    if (last !== APP_VERSION) {
+      localStorage.setItem('aao_app_version', APP_VERSION);
+      if (last) {
+        // Version changed — nuke every cache + SW registration, then hard reload once
+        // so the user is guaranteed to get the latest code, independent of SW timing.
+        Promise.all([
+          ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : Promise.resolve(),
+          ('caches' in window) ? caches.keys().then(names => Promise.all(names.map(n => caches.delete(n)))) : Promise.resolve()
+        ]).finally(() => window.location.reload());
+        return;
+      }
+    }
+  } catch(e) {}
+})();
 if ('serviceWorker' in navigator) {
   // Force-clear any old caches (removes old icon-512.svg, old manifest, etc.)
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name !== 'aao-office-v5') caches.delete(name);
+      if (name !== 'aao-office-v6') caches.delete(name);
     });
   });
   let _swReloaded = false;
@@ -42944,6 +42962,12 @@ async function initEgyptianLaws() {
   gap: 10px !important;
   box-shadow: 0 4px 20px rgba(124,58,237,.3) !important;
 }
+.page-header .page-desc, .page-header .page-title, .page-header h1, .page-header h2, .page-header h3 {
+  color: #fff !important;
+  background: transparent !important;
+  border: none !important;
+}
+.page-header .page-desc { opacity: .92 !important; }
 .page-title { color: #fff !important; font-size: 1.15rem !important; }
 .page-title-icon {
   background: rgba(255,255,255,.15) !important;
