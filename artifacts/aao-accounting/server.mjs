@@ -165,6 +165,8 @@ const server = http.createServer((req, res) => {
     serveFile(req, res, path.join(__dirname, 'public', 'favicon.svg'), 'image/svg+xml');
   } else if (url === '/robots.txt') {
     serveFile(req, res, path.join(__dirname, 'public', 'robots.txt'), 'text/plain');
+  } else if (url === '/xlsx-lib.js') {
+    serveFile(req, res, path.join(__dirname, 'public', 'xlsx-lib.js'), 'application/javascript; charset=utf-8');
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not Found');
